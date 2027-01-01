@@ -72,6 +72,7 @@ const LoginPage = ({ navigate }) => {
     // Initialize Google OAuth2 client for popup flow
     const googleClientRef = React.useRef(null);
     
+    /* Google sign-in temporarily disabled with the script in index.html.
     useEffect(() => {
         const initGoogleClient = () => {
             if (window.google && window.google.accounts && window.google.accounts.oauth2) {
@@ -121,6 +122,7 @@ const LoginPage = ({ navigate }) => {
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+    */
 
     const handleGoogleClick = () => {
         if (googleClientRef.current) {
@@ -278,7 +280,7 @@ const LoginPage = ({ navigate }) => {
                             </button>
                         </div>
 
-                        {/* Divider */}
+                        {/* Google sign-in temporarily disabled
                         <div className="relative my-6">
                             <div className="absolute inset-0 flex items-center">
                                 <div className="w-full border-t border-gray-300"></div>
@@ -312,6 +314,7 @@ const LoginPage = ({ navigate }) => {
                                 )}
                             </button>
                         </div>
+                        */}
                     </form>
 
                     {/* Footer */}
