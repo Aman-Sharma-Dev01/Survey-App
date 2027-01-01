@@ -21,7 +21,7 @@ import couponRoutes from './routes/couponRoutes.js';
 import contactRoutes from './routes/contactRoutes.js';
 import blogRoutes from './routes/blogRoutes.js';
 import interviewRoutes from './routes/interviewRoutes.js';
-import { LogFlow } from 'logflow-sdk';
+
 
 // Load environment variables
 dotenv.config();
@@ -36,16 +36,20 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 
-const logger = new LogFlow({
-  apiKey:  process.env.LOGFLOW_API_KEY,    
-  baseUrl: process.env.LOGFLOW_BASE_URL,
-});
-
-await logger.initialize();
-app.use(logger.middleware());
-
-
-
+// External logging must never delay API startup.
+const apiKey = process.env.LOGFLOW_API_KEY?.trim();
+const baseUrl = process.env.LOGFLOW_BASE_URL?.trim();
+if (apiKey && baseUrl) {
+    let middleware;
+    app.use((req, res, next) => middleware ? middleware(req, res, next) : next());
+    import('logflow-sdk').then(async ({ LogFlow }) => {
+        const logger = new LogFlow({ apiKey, baseUrl });
+        await logger.initialize();
+        middleware = logger.middleware();
+    }).catch(() => console.warn('LogFlow unavailable. Continuing with local logs.'));
+} else {
+    console.warn('LogFlow not configured. Continuing with local logs.');
+}
 
 // Middleware
 // app.use(cors());

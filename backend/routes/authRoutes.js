@@ -5,7 +5,7 @@ import jwt from 'jsonwebtoken';
 import { protect } from '../middleware/authMiddleware.js';
 // import { sendRegistrationEmail } from '../utils/notificationService.js'; // Removed SMS import
 // import { sendRegistrationEmail } from '../utils/emailService.js';
-import { sendVerificationEmail, sendResetPasswordEmail, sendRegistrationEmail } from '../utils/emailService.js';
+import { notify, sendVerificationEmail, sendResetPasswordEmail, sendRegistrationEmail } from '../utils/emailService.js';
 import { assignCouponToNewUser } from './couponRoutes.js';
 
 
@@ -16,6 +16,15 @@ const generateToken = (id) => {
     return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '30d' });
 };
 
+const requestVerification = async (user, res) => {
+    if (!await sendVerificationEmail(user.email, user.name, user.verificationToken)) {
+        return res.status(503).json({
+            message: 'Verification email unavailable. Please register again later with the same email and password.'
+        });
+    }
+    return res.json({ message: "Registration successful! Please verify your email." });
+};
+
 // @desc    Register a new user (Creator)
 // @route   POST /api/auth/register
 // @access  Public
@@ -23,7 +32,14 @@ router.post('/register', async (req, res) => {
     const { name, email, password } = req.body;
 
     const userExists = await User.findOne({ email });
-    if (userExists) return res.status(400).json({ message: 'User already exists' });
+    if (userExists) {
+        // Allow a failed verification send to be retried with the same credentials.
+        if (!userExists.isVerified && userExists.verificationToken && userExists.password &&
+            typeof password === 'string' && await userExists.matchPassword(password)) {
+            return requestVerification(userExists, res);
+        }
+        return res.status(400).json({ message: 'User already exists' });
+    }
 
     // Check if email verification is enabled
     let settings = await SystemSettings.findOne({ key: 'global' });
@@ -49,14 +65,9 @@ router.post('/register', async (req, res) => {
     }
 
     if (settings.emailVerificationEnabled) {
-        // Email verification is ON - send verification email
-        const verifyToken = user.generateVerificationToken();
+        user.generateVerificationToken();
         await user.save();
-
-        // Send verification email
-        await sendVerificationEmail(email, name, verifyToken);
-
-        res.json({ message: "Registration successful! Please verify your email." });
+        return requestVerification(user, res);
     } else {
         // Email verification is OFF - auto-verify user
         user.isVerified = true;
@@ -179,11 +190,7 @@ router.post('/google', async (req, res) => {
             }
 
             // Send welcome email for new users
-            try {
-                await sendRegistrationEmail(email, name || email.split('@')[0]);
-            } catch (emailError) {
-                console.error('Failed to send welcome email:', emailError);
-            }
+            notify(sendRegistrationEmail(email, name || email.split('@')[0]));
         }
 
         res.json({
@@ -277,11 +284,7 @@ router.post('/google/code', async (req, res) => {
             }
 
             // Send welcome email for new users
-            try {
-                await sendRegistrationEmail(email, name || email.split('@')[0]);
-            } catch (emailError) {
-                console.error('Failed to send welcome email:', emailError);
-            }
+            notify(sendRegistrationEmail(email, name || email.split('@')[0]));
         }
 
         res.json({
@@ -401,7 +404,7 @@ router.get("/verify/:token", async (req, res) => {
         console.error('Error assigning coupon during verification:', error);
     }
 
-    sendRegistrationEmail(user.email, user.name);
+    notify(sendRegistrationEmail(user.email, user.name));
     return res.json({ message: "Verification successful" });
 });
 
@@ -415,7 +418,9 @@ router.post('/forgot-password', async (req, res) => {
     const resetToken = user.generateResetPasswordToken();
     await user.save();
 
-    await sendResetPasswordEmail(email, resetToken);
+    if (!await sendResetPasswordEmail(email, resetToken)) {
+        return res.status(503).json({ message: 'Password reset email unavailable. Please try again later.' });
+    }
 
     res.json({ message: 'Password reset email sent' });
 });

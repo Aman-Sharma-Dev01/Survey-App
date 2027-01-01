@@ -2,7 +2,7 @@ import express from 'express';
 import Survey from '../models/Survey.js';
 import Response from '../models/Response.js';
 import { protect } from '../middleware/authMiddleware.js';
-import { sendNewSurveyEmail } from '../utils/emailService.js';
+import { notify, sendNewSurveyEmail } from '../utils/emailService.js';
 
 const router = express.Router();
 
@@ -23,7 +23,7 @@ router.post('/', protect, async (req, res) => {
     const createdSurvey = await survey.save();
 
     // Email notification
-    sendNewSurveyEmail(req.user.email, createdSurvey.title);
+    notify(sendNewSurveyEmail(req.user.email, createdSurvey.title));
 
     res.status(201).json(createdSurvey);
 });

@@ -57,8 +57,8 @@ const RegisterPage = ({ navigate = () => {} }) => {
     // Initialize Google OAuth2 client for popup flow
     const googleClientRef = React.useRef(null);
 
+    /* Google sign-in temporarily disabled with the script in index.html.
     useEffect(() => {
-        // Load Google's OAuth2 client library if not already loaded
         const initGoogleClient = () => {
             if (window.google && window.google.accounts && window.google.accounts.oauth2) {
                 googleClientRef.current = window.google.accounts.oauth2.initCodeClient({
@@ -107,6 +107,7 @@ const RegisterPage = ({ navigate = () => {} }) => {
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+    */
 
     const handleGoogleCallback = async (credential) => {
         setGoogleLoading(true);
@@ -307,7 +308,7 @@ const RegisterPage = ({ navigate = () => {} }) => {
                             </button>
                         </div>
 
-                        {/* Divider */}
+                        {/* Google sign-in temporarily disabled
                         <div className="relative my-6">
                             <div className="absolute inset-0 flex items-center">
                                 <div className="w-full border-t border-gray-300"></div>
@@ -317,7 +318,7 @@ const RegisterPage = ({ navigate = () => {} }) => {
                             </div>
                         </div>
 
-                        {/* Google Sign-Up Button */}
+
                         <div>
                             <button
                                 type="button"
@@ -341,6 +342,7 @@ const RegisterPage = ({ navigate = () => {} }) => {
                                 )}
                             </button>
                         </div>
+                        */}
                     </form>
 
                     {/* Footer */}

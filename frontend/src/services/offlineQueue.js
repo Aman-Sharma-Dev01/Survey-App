@@ -57,13 +57,17 @@ async function deleteRequest(id) {
 async function init(base, tokenGetter) {
     baseUrl = base;
     getToken = tokenGetter;
-    await openDB();
+    // Discard credentials queued by older clients before they can be replayed.
+    for (const item of await getAllRequests()) {
+        if (item.url.startsWith('/auth/')) await deleteRequest(item.id);
+    }
 }
 
 async function flushQueue() {
     if (!navigator.onLine) return;
     const items = await getAllRequests();
     for (const item of items) {
+        if (item.url.startsWith('/auth/')) continue;
         try {
             const headers = { 'Content-Type': 'application/json' };
             if (item.isProtected && getToken) {

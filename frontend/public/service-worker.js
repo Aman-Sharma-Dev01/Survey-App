@@ -1,6 +1,6 @@
 // SurveyZen Service Worker - Handles offline functionality
 // IMPORTANT: Increment version whenever you deploy new changes to force cache refresh
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE_NAME = `surveyzen-offline-${CACHE_VERSION}`;
 const OFFLINE_URL = '/offline.html';
 
@@ -161,6 +161,10 @@ async function flushQueuedRequests() {
         // Attempt to send each queued request
         for (const item of items) {
             try {
+                if (item.url.startsWith('/auth/')) {
+                    await deleteRequest(item.id);
+                    continue;
+                }
                 const headers = { 'Content-Type': 'application/json' };
                 if (item.isProtected && item.token) {
                     headers['Authorization'] = `Bearer ${item.token}`;

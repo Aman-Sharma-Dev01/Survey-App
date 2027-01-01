@@ -39,12 +39,11 @@ const LoginPage = ({ navigate }) => {
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const [googleLoading, setGoogleLoading] = useState(false);
-    const { login, user, token } = useAuth();
+    const { login, user, isAuthenticated, isLoading } = useAuth();
 
     // Redirect to home if already logged in
     useEffect(() => {
-        const storedToken = localStorage.getItem('token');
-        if (storedToken || token) {
+        if (!isLoading && isAuthenticated && user) {
             // Check if admin email to redirect appropriately
             const storedUser = user?.email;
             if (storedUser === ADMIN_EMAIL) {
@@ -53,7 +52,7 @@ const LoginPage = ({ navigate }) => {
                 navigate('home');
             }
         }
-    }, [token, user, navigate]);
+    }, [isLoading, isAuthenticated, user, navigate]);
 
     const handleGoogleCallback = async (credential) => {
         setGoogleLoading(true);
@@ -73,8 +72,8 @@ const LoginPage = ({ navigate }) => {
     // Initialize Google OAuth2 client for popup flow
     const googleClientRef = React.useRef(null);
     
+    /* Google sign-in temporarily disabled with the script in index.html.
     useEffect(() => {
-        // Load Google's OAuth2 client library if not already loaded
         const initGoogleClient = () => {
             if (window.google && window.google.accounts && window.google.accounts.oauth2) {
                 googleClientRef.current = window.google.accounts.oauth2.initCodeClient({
@@ -123,6 +122,7 @@ const LoginPage = ({ navigate }) => {
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+    */
 
     const handleGoogleClick = () => {
         if (googleClientRef.current) {
@@ -280,7 +280,7 @@ const LoginPage = ({ navigate }) => {
                             </button>
                         </div>
 
-                        {/* Divider */}
+                        {/* Google sign-in temporarily disabled
                         <div className="relative my-6">
                             <div className="absolute inset-0 flex items-center">
                                 <div className="w-full border-t border-gray-300"></div>
@@ -290,7 +290,7 @@ const LoginPage = ({ navigate }) => {
                             </div>
                         </div>
 
-                        {/* Google Sign-In Button */}
+
                         <div>
                             <button
                                 type="button"
@@ -314,6 +314,7 @@ const LoginPage = ({ navigate }) => {
                                 )}
                             </button>
                         </div>
+                        */}
                     </form>
 
                     {/* Footer */}

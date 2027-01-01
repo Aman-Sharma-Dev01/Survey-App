@@ -1,5 +1,5 @@
 import express from 'express';
-import { sendContactEmail, sendContactConfirmationEmail } from '../utils/emailService.js';
+import { notify, sendContactEmail, sendContactConfirmationEmail } from '../utils/emailService.js';
 import Contact from '../models/Contact.js';
 import { protect } from '../middleware/authMiddleware.js';
 import User from '../models/User.js';
@@ -55,27 +55,12 @@ router.post('/', async (req, res) => {
         });
         console.log('Contact form saved to database:', contactSubmission._id);
 
-        // Try to send emails (don't fail if email fails)
-        try {
-            await sendContactEmail({
-                name,
-                email,
-                subject: subject || 'General Inquiry',
-                message
-            });
-        } catch (emailError) {
-            console.error('Failed to send admin email:', emailError.message);
-        }
-
-        try {
-            await sendContactConfirmationEmail(email, name);
-        } catch (emailError) {
-            console.error('Failed to send confirmation email:', emailError.message);
-        }
+        notify(sendContactEmail({ name, email, subject: subject || 'General Inquiry', message }));
+        notify(sendContactConfirmationEmail(email, name));
 
         res.status(200).json({ 
             success: true, 
-            message: 'Your message has been sent successfully. We will get back to you soon!' 
+            message: 'Your message has been received. We will get back to you soon!'
         });
 
     } catch (error) {

@@ -2,34 +2,42 @@ import axios from "axios";
 import dotenv from "dotenv";
 dotenv.config();
 
-/**
- * Generic function to send an email using Brevo API
- */
-export const sendEmail = async ({ to, subject, html }) => {
-  try {
-    const response = await axios.post(
-      "https://api.brevo.com/v3/smtp/email",
-      {
-        sender: { email: process.env.BREVO_FROM_EMAIL },
-        to: [{ email: to }],
-        subject,
-        htmlContent: html
-      },
-      {
-        headers: {
-          "api-key": process.env.BREVO_API_KEY,
-          "Content-Type": "application/json"
-        }
-      }
-    );
+let retryAfter = 0;
 
-    console.log("Brevo Email Sent:", response.data);
-  } catch (error) {
-    console.error(
-      "Brevo Email Error:",
-      error.response?.data || error.message
-    );
+export const sendEmail = async ({ to, subject, html, replyTo }) => {
+  const key = process.env.BREVO_API_KEY?.trim();
+  const sender = process.env.BREVO_FROM_EMAIL?.trim();
+  if (process.env.EMAIL_ENABLED?.trim().toLowerCase() === "false" ||
+      !key || !sender || Date.now() < retryAfter) {
+    return false;
   }
+
+  try {
+    await axios.post("https://api.brevo.com/v3/smtp/email", {
+      sender: { email: sender },
+      to: [{ email: to }],
+      replyTo,
+      subject,
+      htmlContent: html
+    }, {
+      headers: { "api-key": key },
+      signal: AbortSignal.timeout(5000)
+    });
+    return true;
+  } catch (error) {
+    const status = error.response?.status;
+    // A bad recipient should not stop delivery to other users.
+    if (!status || status >= 500 || [401, 402, 403, 429].includes(status)) {
+      retryAfter = Date.now() + 60_000;
+    }
+    console.warn("Email delivery failed:", status || error.code || "network error");
+    return false;
+  }
+};
+
+// Isolate template errors as well as transport failures for optional notifications.
+export const notify = (delivery) => {
+  void delivery.catch(() => console.warn("Unable to prepare email notification"));
 };
 
 /**
@@ -304,17 +312,11 @@ export const sendContactEmail = async ({ name, email, subject, message }) => {
   // Note: The recipient email must be verified in Brevo or be the same as sender
   const adminEmail = process.env.CONTACT_EMAIL || process.env.BREVO_FROM_EMAIL;
   
-  console.log(`Sending contact form email to: ${adminEmail}`);
-  
-  try {
-    const response = await axios.post(
-      "https://api.brevo.com/v3/smtp/email",
-      {
-        sender: { email: process.env.BREVO_FROM_EMAIL },
-        to: [{ email: adminEmail }],
-        replyTo: { email: email, name: name },
-        subject: `[Contact Form] ${subject} - from ${name}`,
-        htmlContent: `
+  return sendEmail({
+    to: adminEmail,
+    replyTo: { email, name },
+    subject: `[Contact Form] ${subject} - from ${name}`,
+    html: `
     <div style="font-family: Arial, sans-serif; background:#f7f7f7; padding: 40px;">
       <div style="max-width:600px; margin:0 auto; background:#ffffff; border-radius:8px; overflow:hidden; box-shadow:0 4px 12px rgba(0,0,0,0.08);">
 
@@ -361,21 +363,7 @@ export const sendContactEmail = async ({ name, email, subject, message }) => {
       </div>
     </div>
     `
-      },
-      {
-        headers: {
-          "api-key": process.env.BREVO_API_KEY,
-          "Content-Type": "application/json"
-        }
-      }
-    );
-
-    console.log("Contact email sent successfully:", response.data);
-    return { success: true };
-  } catch (error) {
-    console.error("Contact email error:", error.response?.data || error.message);
-    throw error;
-  }
+  });
 };
 
 /**

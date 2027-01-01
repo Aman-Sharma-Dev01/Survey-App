@@ -1,8 +1,6 @@
-// Replace with your backend server URL (manual switch)
-// export const BASE_URL = 'https://survey-app-egj3.onrender.com/api'; // new backend -- Do Not Use
-// export const BASE_URL = 'https://survey-app-e5xz.onrender.com/api'; // old backend ⭐️ -- NOT USE
-export const BASE_URL = 'https://survey-app-uvcs.onrender.com/api'; // survyzen.live mail
-// export const BASE_URL = 'http://localhost:5001/api'; // local dev
+export const BASE_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV
+    ? 'http://localhost:5000/api'
+    : 'https://survey-app-uvcs.onrender.com/api');
 // Helper to access token storage directly (AuthContext stores token in localStorage)
 const getAuthToken = () => localStorage.getItem('token');
 const removeAuthToken = () => localStorage.removeItem('token');
@@ -68,6 +66,9 @@ export const fetchApi = async (url, method = 'GET', data = null, isProtected = f
     } catch (error) {
         // If network error and this is a mutating request, queue it for later
         const isNetworkError = (error instanceof TypeError) || (error.message && error.message.toLowerCase().includes('network'));
+        if (isNetworkError && url.startsWith('/auth/')) {
+            throw new Error('Unable to reach the server. Please try again.');
+        }
         if (isNetworkError && ['POST', 'PUT', 'DELETE'].includes(method.toUpperCase())) {
             try {
                 const tempId = generateTempId();

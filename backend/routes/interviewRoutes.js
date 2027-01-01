@@ -2,7 +2,7 @@ import express from 'express';
 import Interview from '../models/Interview.js';
 import User from '../models/User.js';
 import { protect, requirePremium } from '../middleware/authMiddleware.js';
-import { sendInterviewInvitation, sendInterviewReminder } from '../utils/emailService.js';
+import { notify, sendInterviewInvitation } from '../utils/emailService.js';
 
 const router = express.Router();
 
@@ -52,20 +52,16 @@ router.post('/', protect, requirePremium, async (req, res) => {
 
         // Send invitation emails to all participants
         for (const participant of formattedParticipants) {
-            try {
-                await sendInterviewInvitation({
-                    toEmail: participant.email,
-                    participantName: participant.name,
-                    interviewTitle: title,
-                    scheduledAt: scheduleDate,
-                    duration,
-                    hostName: req.user.name,
-                    hostEmail: req.user.email,
-                    interviewId: createdInterview._id
-                });
-            } catch (emailError) {
-                console.error(`Failed to send invitation to ${participant.email}:`, emailError);
-            }
+            notify(sendInterviewInvitation({
+                toEmail: participant.email,
+                participantName: participant.name,
+                interviewTitle: title,
+                scheduledAt: scheduleDate,
+                duration,
+                hostName: req.user.name,
+                hostEmail: req.user.email,
+                interviewId: createdInterview._id
+            }));
         }
 
         res.status(201).json(createdInterview);
@@ -368,20 +364,16 @@ router.put('/:id', protect, async (req, res) => {
                 });
 
                 // Send invitation to new participants
-                try {
-                    await sendInterviewInvitation({
-                        toEmail: p.email,
-                        participantName: p.name || p.email.split('@')[0],
-                        interviewTitle: interview.title,
-                        scheduledAt: interview.scheduledAt,
-                        duration: interview.duration,
-                        hostName: req.user.name,
-                        hostEmail: req.user.email,
-                        interviewId: interview._id
-                    });
-                } catch (emailError) {
-                    console.error(`Failed to send invitation to ${p.email}:`, emailError);
-                }
+                notify(sendInterviewInvitation({
+                    toEmail: p.email,
+                    participantName: p.name || p.email.split('@')[0],
+                    interviewTitle: interview.title,
+                    scheduledAt: interview.scheduledAt,
+                    duration: interview.duration,
+                    hostName: req.user.name,
+                    hostEmail: req.user.email,
+                    interviewId: interview._id
+                }));
             }
         }
 

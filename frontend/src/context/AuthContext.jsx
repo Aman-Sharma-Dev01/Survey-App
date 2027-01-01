@@ -6,11 +6,17 @@ const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
-    const [token, setToken] = useState(localStorage.getItem('token') || null);
+    const [token, setToken] = useState(() => {
+        const saved = localStorage.getItem('token');
+        return saved === 'undefined' || saved === 'null' ? null : saved;
+    });
     const [isLoading, setIsLoading] = useState(true);
     const [credits, setCredits] = useState(0);
 
     const login = useCallback((userData, jwtToken) => {
+        if (typeof jwtToken !== 'string' || !jwtToken.trim()) {
+            throw new Error('Login failed. Please try again.');
+        }
         localStorage.setItem('token', jwtToken);
         setUser(userData);
         setToken(jwtToken);
@@ -83,6 +89,7 @@ export const AuthProvider = ({ children }) => {
                     setCredits(0);
                 }
             } else {
+                localStorage.removeItem('token');
                 setUser(null);
                 setCredits(0);
             }
