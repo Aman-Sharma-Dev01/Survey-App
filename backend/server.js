@@ -52,8 +52,12 @@ if (apiKey && baseUrl) {
 }
 
 // Middleware
-// app.use(cors());
-const allowedOrigins = ['https://surveyzen.live', 'https://www.surveyzen.live', 'http://localhost:5173'];
+const allowedOrigins = [
+  'https://surveyzen.live',
+  'https://www.surveyzen.live',
+  'https://surveyzen.pages.dev',
+  'http://localhost:5173',
+];
 
 app.use(cors({
   origin: function (origin, callback) {

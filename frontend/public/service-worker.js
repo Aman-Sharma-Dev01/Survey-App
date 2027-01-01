@@ -1,6 +1,6 @@
 // SurveyZen Service Worker - Handles offline functionality
 // IMPORTANT: Increment version whenever you deploy new changes to force cache refresh
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v5';
 const CACHE_NAME = `surveyzen-offline-${CACHE_VERSION}`;
 const OFFLINE_URL = '/offline.html';
 
@@ -76,12 +76,9 @@ self.addEventListener('fetch', (event) => {
                     // Got a response from network, return it
                     return response;
                 })
-                .catch(() => {
-                    // Network failed, serve offline page
-                    return caches.open(CACHE_NAME)
-                        .then((cache) => {
-                            return cache.match(OFFLINE_URL);
-                        });
+                .catch(async () => {
+                    const offline = await caches.match(OFFLINE_URL);
+                    return offline || new Response('Offline. Please reconnect and refresh.', { status: 503 });
                 })
         );
         return;
@@ -90,8 +87,8 @@ self.addEventListener('fetch', (event) => {
     // For non-navigation requests (assets), try network first, then cache
     event.respondWith(
         fetch(event.request)
-            .catch(() => {
-                return caches.match(event.request);
+            .catch(async () => {
+                return (await caches.match(event.request)) || Response.error();
             })
     );
 });
